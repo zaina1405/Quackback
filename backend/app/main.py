@@ -12,10 +12,14 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 
-from . import config, store, tutor, uploads
+from . import config, live, store, tutor, uploads
 from .schemas import (
     MAX_SOURCE_CHARS,
     HintReply,
+    LiveAnswer,
+    LiveCheck,
+    LiveOffer,
+    LiveTranscript,
     PersonaRequest,
     ScoreReport,
     Session,
@@ -56,6 +60,11 @@ def _ai_error_message(exc: Exception) -> str:
         hint = " If STUDENT_EFFORT is set, try leaving it empty." if config.STUDENT_EFFORT else ""
         return f"OpenAI rejected the request: {exc.message}.{hint}"
     return "The AI call failed. Try again."
+
+
+@app.exception_handler(live.DailyLimit)
+async def live_limit(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=429, content={"detail": str(exc)})
 
 
 @app.exception_handler(openai.OpenAIError)
@@ -135,7 +144,7 @@ def _reply(session: Session) -> StudentReply:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "mock_llm": config.MOCK_LLM, "model": config.AI_MODEL}
+    return {"ok": True, "mock_llm": config.MOCK_LLM, "model": config.AI_MODEL, "live": live.available()}
 
 
 async def _start_body(request: Request) -> StartSessionRequest:
@@ -309,3 +318,32 @@ def quiz_gaps(session_id: str) -> StartReply:
         store.delete(session.session_id)
         raise
     return StartReply(**reply.model_dump())
+
+
+def _live_session(session_id: str) -> Session:
+    if not live.available():
+        raise HTTPException(403, "Live Sam is off. Set LIVE_ENABLED=true and OPENAI_API_KEY on the backend.")
+    session = _get_or_404(session_id)
+    if session.phase == "finished":
+        raise HTTPException(409, "Session already finished")
+    return session
+
+
+@app.post("/sessions/{session_id}/live", response_model=LiveAnswer)
+def start_live(session_id: str, body: LiveOffer) -> LiveAnswer:
+    """Open a live voice call with Sam. Takes the browser's WebRTC offer, returns the answer."""
+    session = _live_session(session_id)
+    return LiveAnswer(sdp=live.open_call(session, body.sdp), max_seconds=config.LIVE_MAX_SECONDS)
+
+
+@app.put("/sessions/{session_id}/live/transcript")
+def save_live_transcript(session_id: str, body: LiveTranscript) -> dict:
+    """Save the call so far, so it can be finished and scored like any other session."""
+    live.save_transcript(_live_session(session_id), body.lines)
+    return {"ok": True}
+
+
+@app.post("/sessions/{session_id}/live/check", response_model=LiveCheck)
+def check_live(session_id: str, body: LiveTranscript) -> LiveCheck:
+    """Ask the hidden checker whether Sam should interrupt."""
+    return LiveCheck(nudge=live.check(_live_session(session_id), body.lines, body.raised))

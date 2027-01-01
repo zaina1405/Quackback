@@ -33,6 +33,10 @@ Then open the preview, start a session, and check that the "Demo mode: sample re
 
 Nothing to set up. Voice runs in the browser: the mic button uses the browser's built-in speech recognition (Chrome, Edge and Safari), and Sam's replies are read out with the device's own voices. It costs nothing. In browsers without speech recognition, such as Firefox, people type instead.
 
+## 5. Live Sam (optional, costs money)
+
+Live calls use GPT-Live, which OpenAI bills by the minute, so they are off by default. In Render, open the service, go to **Environment**, and add `LIVE_ENABLED` = `true`. A **Call Sam** button then appears on the dashboard. `LIVE_MAX_SECONDS` (default 600) and `LIVE_MAX_CALLS_PER_DAY` (default 10, across everyone) limit the cost. Set a monthly budget in your OpenAI account too, because the daily count resets when the backend restarts.
+
 ## Good to know
 
 - **The free plan sleeps.** After 15 minutes with no visitors, the backend naps, and the next request takes about a minute to wake it. Before a demo, open the `/health` address once to wake it up.

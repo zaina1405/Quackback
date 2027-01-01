@@ -12,7 +12,7 @@ const LIVE_MS = 300;
  * With `share` (a room id) finished strokes and the stroke in progress are relayed to other devices;
  * `readOnly` turns it into the live mirror a tablet or iPad opens from the shared link.
  */
-export function Whiteboard({ className, share, readOnly, sessionId }: { className?: string; share?: string | null; readOnly?: boolean; sessionId?: string }) {
+export function Whiteboard({ className, share, readOnly, sessionId, onCanvas }: { className?: string; share?: string | null; readOnly?: boolean; sessionId?: string; /** Hands the live drawing surface to the caller, e.g. to stream it. */ onCanvas?: (canvas: HTMLCanvasElement | null) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Stroke[]>([]);
   const current = useRef<Stroke | null>(null);
@@ -81,6 +81,11 @@ export function Whiteboard({ className, share, readOnly, sessionId }: { classNam
     c.send({ t: "req" });
     return () => { c.close(); conn.current = null; };
   }, [share, draw]);
+
+  useEffect(() => {
+    onCanvas?.(canvas.current);
+    return () => onCanvas?.(null);
+  }, [onCanvas]);
 
   const pos = (e: React.PointerEvent): Pt => { const r = e.currentTarget.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
 
