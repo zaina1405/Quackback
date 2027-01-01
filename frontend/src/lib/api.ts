@@ -185,6 +185,24 @@ export async function finish(id: string): Promise<ScoreReport> {
   return report;
 }
 
+// Live Sam (GPT-Live voice calls). Needs the backend, so there is no mock.
+export interface Nudge { quote: string; problem: string; instruction: string }
+interface LiveTurn { role: Turn["role"]; text: string }
+/** True when the backend has live calls switched on. */
+export async function liveAvailable(): Promise<boolean> {
+  if (!BASE) return false;
+  return Boolean((await http<{ live?: boolean }>("/health")).live);
+}
+export function openLive(id: string, sdp: string): Promise<{ sdp: string; max_seconds: number }> {
+  return http(`/sessions/${id}/live`, { method: "POST", body: JSON.stringify({ sdp }) });
+}
+export function checkLive(id: string, lines: LiveTurn[], raised: string[]): Promise<{ nudge: Nudge | null }> {
+  return http(`/sessions/${id}/live/check`, { method: "POST", body: JSON.stringify({ lines, raised }) });
+}
+export async function saveLiveTranscript(id: string, lines: LiveTurn[]): Promise<void> {
+  await http(`/sessions/${id}/live/transcript`, { method: "PUT", body: JSON.stringify({ lines }) });
+}
+
 /** Remove a session from history. */
 export async function deleteSession(id: string): Promise<void> {
   if (BASE) { await http(`/sessions/${id}`, { method: "DELETE" }); return; }

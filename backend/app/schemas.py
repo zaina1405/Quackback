@@ -134,3 +134,36 @@ class PersonaRequest(BaseModel):
     persona: Persona | None = None
     personality: Personality | None = None
     level: Level | None = None
+
+
+class LiveOffer(BaseModel):
+    """The browser's WebRTC offer."""
+    sdp: str = Field(..., min_length=1, max_length=64_000)
+
+
+class LiveAnswer(BaseModel):
+    sdp: str
+    # The browser ends the call after this long.
+    max_seconds: int
+
+
+class LiveLine(BaseModel):
+    role: Literal["teacher", "student"]
+    text: str = Field(..., min_length=1, max_length=MAX_TURN_CHARS)
+
+
+class LiveTranscript(BaseModel):
+    """The whole call so far, in order."""
+    lines: list[LiveLine] = Field(..., max_length=400)
+    # Quotes Sam has already questioned, so he doesn't repeat himself.
+    raised: list[str] = Field(default=[], max_length=50)
+
+
+class Nudge(BaseModel):
+    quote: str = Field(..., description="The user's own words that are wrong.")
+    problem: str
+    instruction: str = Field(..., description="What to tell Sam, sent as session.instructions.append.")
+
+
+class LiveCheck(BaseModel):
+    nudge: Nudge | None = None

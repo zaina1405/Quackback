@@ -4,12 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ui } from "@/lib/ui";
-import { Mic, Paperclip, FileText, X, BookOpen, SlidersHorizontal, ArrowUpRight } from "lucide-react";
+import { Mic, Paperclip, Phone, FileText, X, BookOpen, SlidersHorizontal, ArrowUpRight } from "lucide-react";
 import { Duck } from "@/components/app/Duck";
 import { VoiceCommandBar } from "@/components/app/VoiceCommandBar";
 import { useCommandMic } from "@/hooks/use-command-mic";
 import { parseVoiceCommand } from "@/lib/voice-command";
-import { startSession, listSessions, type StartMode } from "@/lib/api";
+import { liveAvailable, startSession, listSessions, type StartMode } from "@/lib/api";
 import { assignNotebook, useNotebooks } from "@/lib/notebooks";
 import { NotebookBar, NotebookSection } from "@/components/app/Notebooks";
 import { personalities, levels } from "@/lib/persona";
@@ -71,20 +71,22 @@ function Dashboard() {
   const addFiles = (list: FileList) => setFiles((x) => [...x, ...Array.from(list)].slice(0, 10));
   const ready = Boolean(text.trim() || files.length);
   const start = useMutation({
-    mutationFn: ({ mode, spoken }: { mode: StartMode; spoken?: string }) => {
+    mutationFn: ({ mode, spoken }: { mode: StartMode; spoken?: string; live?: boolean }) => {
       const t = (spoken ?? text).trim();
       const long = t.length > 120 || t.includes("\n");
       return startSession({ mode, files, personality, level, topic: long ? "" : t, ...(long ? { notes: t } : presetNotes ? { notes: presetNotes } : {}) });
     },
-    onSuccess: (r) => {
+    onSuccess: (r, { live }) => {
       playCue("quack");
       sessionStorage.setItem(`opening:${r.session_id}`, r.student_message);
       if (r.lesson) sessionStorage.setItem(`lesson:${r.session_id}`, JSON.stringify(r.lesson));
       assignNotebook(r.session_id, notebooks.current);
       qc.invalidateQueries({ queryKey: ["sessions"] });
-      navigate({ to: "/teach/$sessionId", params: { sessionId: r.session_id } });
+      navigate({ to: live ? "/live/$sessionId" : "/teach/$sessionId", params: { sessionId: r.session_id } });
     },
   });
+
+  const canCall = useQuery({ queryKey: ["live-available"], queryFn: liveAvailable, staleTime: Infinity });
 
   const voice = useCommandMic((said) => {
     const cmd = parseVoiceCommand(said, { inSession: false });
@@ -137,6 +139,7 @@ function Dashboard() {
 
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Button type="button" disabled={!ready || start.isPending} onClick={() => { primeSound(); start.mutate({ mode: "teach" }); }}><Mic />Teach right away</Button>
+                {canCall.data && <Button type="button" variant="outline" disabled={!ready || start.isPending} onClick={() => { primeSound(); start.mutate({ mode: "teach", live: true }); }}><Phone />{nameCopy("Call Sam")} (beta)</Button>}
                 <Button type="button" variant="ghost" disabled={!ready || start.isPending} onClick={() => { primeSound(); start.mutate({ mode: "learn" }); }}><BookOpen />Learn it first</Button>
               </div>
               <VoiceCommandBar listening={voice.listening} available={voice.available} busy={start.isPending} onMic={voice.toggle} heard={voice.heard} problem={voice.error || (start.error ? "Couldn't start the session. Check your connection and try again." : null)} commands={["teach photosynthesis", "learn it first cell division", "show my report"]} />

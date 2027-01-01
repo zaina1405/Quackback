@@ -29,10 +29,10 @@ def _extra() -> dict:
     return {"reasoning_effort": config.STUDENT_EFFORT} if config.STUDENT_EFFORT else {}
 
 
-def _parse(system: str, user: str, schema):
+def _parse(system: str, user: str, schema, model: str | None = None):
     """Ask for JSON matching a Pydantic model. Returns the parsed object or None."""
     response = client().chat.completions.parse(
-        model=config.AI_MODEL,
+        model=model or config.AI_MODEL,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         response_format=schema,
     )

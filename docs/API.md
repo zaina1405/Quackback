@@ -133,6 +133,16 @@ Response (`ScoreReport`). Calling it again returns the same report. Returns `400
 
 `GET /sessions` returns a list of these, newest first.
 
+## Live call (beta)
+
+A real-time voice call with Sam, using GPT-Live over WebRTC. Off unless the backend has `LIVE_ENABLED=true` and an OpenAI key; `GET /health` says so in `live`. The browser sends audio straight to OpenAI, and the API key stays on the backend.
+
+- `POST /sessions/{session_id}/live` with `{ "sdp": "<WebRTC offer>" }` opens the call. Returns `{ "sdp": "<answer>", "max_seconds": 600 }`. Include audio and a `sendonly` video slot in the offer, and create the `oai-events` data channel first.
+- `POST /sessions/{session_id}/live/check` with the call so far, `{ "lines": [{ "role": "teacher", "text": "..." }], "raised": ["quotes Sam already questioned"] }`, runs the hidden checker. Returns `{ "nudge": null }`, or a nudge with `quote`, `problem` and `instruction`. Send `instruction` on the data channel as `session.instructions.append`, and Sam interrupts with a question.
+- `PUT /sessions/{session_id}/live/transcript` with `{ "lines": [...] }` replaces the session's transcript. Call it when the call ends, then `finish` as usual.
+
+All three return `403` when live calls are off and `409` once the session is finished. Opening a call returns `429` after `LIVE_MAX_CALLS_PER_DAY`.
+
 ## Session controls
 
 Any `{session_id}` below (and in the endpoints above) can be `current` (or `latest`): the newest session.
@@ -147,7 +157,7 @@ The start request also takes optional `personality` (`curious`, `goofy`, `skepti
 
 ## Health
 
-`GET /health` returns `{ "ok": true, "mock_llm": true, "model": "gpt-6-luna" }`.
+`GET /health` returns `{ "ok": true, "mock_llm": true, "model": "gpt-6-luna", "live": false }`. `live` is true when live calls are switched on.
 
 ## Errors
 

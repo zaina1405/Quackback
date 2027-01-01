@@ -31,6 +31,7 @@ You pick a topic and start talking. **Sam**, an AI playing a curious but confuse
 backend/
   app/
     main.py       HTTP API (FastAPI)
+    live.py       live voice calls (GPT-Live) and the hidden mistake checker
     tutor.py      OpenAI calls: Sam's replies, hints, the lesson and the scoring
     prompts.py    Sam's personas and the grading rubric (tune these!)
     schemas.py    request and response models

@@ -20,6 +20,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as DevStudyServiceRouteImport } from './routes/dev.study-service'
+import { Route as LiveSessionIdRouteImport } from './routes/live.$sessionId'
 import { Route as ReportSessionIdRouteImport } from './routes/report.$sessionId'
 import { Route as TeachSessionIdRouteImport } from './routes/teach.$sessionId'
 
@@ -78,6 +79,11 @@ const DevStudyServiceRoute = DevStudyServiceRouteImport.update({
   path: '/dev/study-service',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LiveSessionIdRoute = LiveSessionIdRouteImport.update({
+  id: '/live/$sessionId',
+  path: '/live/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportSessionIdRoute = ReportSessionIdRouteImport.update({
   id: '/report/$sessionId',
   path: '/report/$sessionId',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/dev/study-service': typeof DevStudyServiceRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/report/$sessionId': typeof ReportSessionIdRoute
   '/teach/$sessionId': typeof TeachSessionIdRoute
 }
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/dev/study-service': typeof DevStudyServiceRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/report/$sessionId': typeof ReportSessionIdRoute
   '/teach/$sessionId': typeof TeachSessionIdRoute
 }
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
   '/dev/study-service': typeof DevStudyServiceRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/report/$sessionId': typeof ReportSessionIdRoute
   '/teach/$sessionId': typeof TeachSessionIdRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/dev/study-service'
+    | '/live/$sessionId'
     | '/report/$sessionId'
     | '/teach/$sessionId'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/dev/study-service'
+    | '/live/$sessionId'
     | '/report/$sessionId'
     | '/teach/$sessionId'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/signup'
     | '/dev/study-service'
+    | '/live/$sessionId'
     | '/report/$sessionId'
     | '/teach/$sessionId'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
   DevStudyServiceRoute: typeof DevStudyServiceRoute
+  LiveSessionIdRoute: typeof LiveSessionIdRoute
   ReportSessionIdRoute: typeof ReportSessionIdRoute
   TeachSessionIdRoute: typeof TeachSessionIdRoute
 }
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevStudyServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/live/$sessionId': {
+      id: '/live/$sessionId'
+      path: '/live/$sessionId'
+      fullPath: '/live/$sessionId'
+      preLoaderRoute: typeof LiveSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/report/$sessionId': {
       id: '/report/$sessionId'
       path: '/report/$sessionId'
@@ -307,6 +327,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
   DevStudyServiceRoute: DevStudyServiceRoute,
+  LiveSessionIdRoute: LiveSessionIdRoute,
   ReportSessionIdRoute: ReportSessionIdRoute,
   TeachSessionIdRoute: TeachSessionIdRoute,
 }
